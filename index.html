@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Preview 3D Mug</title>
+<meta name="claude:search" content="Preview 3D interaktif mug keramik putih 11 oz yang bisa diputar dan di-zoom. Desain gambar diunggah lalu ditempel sebagai wrap pada area cetak 20 x 8 cm. Mirip mockup mug untuk percetakan sublimasi.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef0f3;--panel:#fff;--text:#1d2330;--muted:#5d6678;--accent:#0f766e;--border:#d5d9e0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--panel:#1f242c;--text:#e8ebf0;--muted:#9aa3b2;--accent:#2dd4bf;--border:#343b47;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171c;--panel:#1f242c;--text:#e8ebf0;--muted:#9aa3b2;--accent:#2dd4bf;--border:#343b47;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+header{padding:14px 18px 6px}
+h1{font-size:18px;margin:0 0 2px}
+header p{margin:0;font-size:13px;color:var(--muted)}
+#stage{flex:1;min-height:0;position:relative}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px;background:var(--panel);border-top:1px solid var(--border)}
+button,label.btn{font:inherit;font-size:14px;padding:9px 14px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer}
+label.btn{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button:hover{border-color:var(--accent)}
+input[type=file]{display:none}
+[hidden]{display:none!important}
+.topbar{background:rgb(140,190,8);color:#fff;font-weight:700;font-size:18px;padding:12px 18px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.info{padding:10px 18px;background:var(--panel);border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+.info input{width:100%;max-width:420px;font:inherit;font-size:13px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+#list a{display:block;color:var(--accent);padding:3px 0;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="topbar">Revo Learning Preview</div>
+<header>
+<h1>Preview 3D Mug 11 oz</h1>
+<p>Tinggi 95 mm · Ø 82 mm · Area cetak 20 × 8 cm. Geser untuk memutar, cubit atau scroll untuk zoom.</p>
+</header>
+<div id="stage"><canvas id="c"></canvas></div>
+<div class="info" id="info" hidden>
+<div id="msg"></div>
+<div class="row" id="linkrow" hidden><input id="link" readonly><button id="copy">Salin link</button><button id="dl" hidden>Unduh gambar desain</button></div>
+</div>
+<div class="bar">
+<label class="btn" id="upl">Unggah desain baru<input type="file" id="file" accept="image/*"></label>
+<button id="reset">Desain contoh</button>
+<button id="rot">Putar otomatis: aktif</button>
+<button id="front">Tampak depan</button>
+<button id="side">Tampak gagang</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+var H=95,R=41,WALL=3.5,PW=200,PH=80;
+var cv=document.getElementById('c'),stage=document.getElementById('stage');
+var renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+var scene=new THREE.Scene();
+var camera=new THREE.PerspectiveCamera(30,1,1,2000);
+camera.position.set(0,60,330);
+var controls=new THREE.OrbitControls(camera,cv);
+controls.enableDamping=true;controls.autoRotate=true;controls.autoRotateSpeed=2;
+controls.minDistance=150;controls.maxDistance=600;controls.target.set(0,0,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x888899,0.9));
+var d1=new THREE.DirectionalLight(0xffffff,0.8);d1.position.set(200,250,300);scene.add(d1);
+var d2=new THREE.DirectionalLight(0xffffff,0.4);d2.position.set(-250,100,-200);scene.add(d2);
+
+var mug=new THREE.Group();scene.add(mug);
+var ceramic=new THREE.MeshPhysicalMaterial({color:0xf4f4f2,roughness:0.15,clearcoat:1,clearcoatRoughness:0.05,side:THREE.DoubleSide});
+var inner=new THREE.MeshPhysicalMaterial({color:0xf0f0ee,roughness:0.2,clearcoat:1,side:THREE.BackSide});
+
+mug.add(new THREE.Mesh(new THREE.CylinderGeometry(R,R,H,96,1,true),ceramic));
+var inn=new THREE.Mesh(new THREE.CylinderGeometry(R-WALL,R-WALL,H-5,96,1,true),inner);inn.position.y=2.5;mug.add(inn);
+var bot=new THREE.Mesh(new THREE.CircleGeometry(R,64),ceramic);bot.rotation.x=Math.PI/2;bot.position.y=-H/2;mug.add(bot);
+var floor=new THREE.Mesh(new THREE.CircleGeometry(R-WALL,64),ceramic);floor.rotation.x=-Math.PI/2;floor.position.y=-H/2+5;mug.add(floor);
+var rim=new THREE.Mesh(new THREE.TorusGeometry(R-WALL/2,WALL/2,16,96),ceramic);rim.rotation.x=Math.PI/2;rim.position.y=H/2;mug.add(rim);
+
+var pts=[[28,-R+3],[31,-R-12],[20,-R-32],[0,-R-37],[-20,-R-32],[-31,-R-12],[-28,-R+3]].map(function(p){return new THREE.Vector3(0,p[0],p[1]);});
+mug.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),64,5,16,false),ceramic));
+
+var circ=2*Math.PI*R,thetaLen=PW/circ*2*Math.PI;
+var tcv=document.createElement('canvas');tcv.width=2000;tcv.height=800;
+var tctx=tcv.getContext('2d');
+var tex=new THREE.CanvasTexture(tcv);
+tex.anisotropy=8;if(THREE.sRGBEncoding)tex.encoding=THREE.sRGBEncoding;
+var printMat=new THREE.MeshPhysicalMaterial({map:tex,roughness:0.2,clearcoat:1,clearcoatRoughness:0.05});
+var print=new THREE.Mesh(new THREE.CylinderGeometry(R+0.2,R+0.2,PH,96,1,true,-thetaLen/2,thetaLen),printMat);
+mug.add(print);
+
+function sample(){
+ var g=tctx.createLinearGradient(0,0,2000,800);
+ g.addColorStop(0,'#0f766e');g.addColorStop(0.55,'#2563eb');g.addColorStop(1,'#f59e0b');
+ tctx.fillStyle=g;tctx.fillRect(0,0,2000,800);
+ tctx.strokeStyle='rgba(255,255,255,.6)';tctx.lineWidth=6;tctx.strokeRect(30,30,1940,740);
+ tctx.fillStyle='#fff';tctx.textAlign='center';tctx.textBaseline='middle';
+ tctx.font='bold 190px system-ui,sans-serif';tctx.fillText('DESAIN ANDA',1000,350);
+ tctx.font='70px system-ui,sans-serif';tctx.fillText('Area cetak 20 × 8 cm',1000,540);
+ tex.needsUpdate=true;
+}
+function fromImage(img){
+ var s=Math.max(2000/img.width,800/img.height),w=img.width*s,h=img.height*s;
+ tctx.fillStyle='#fff';tctx.fillRect(0,0,2000,800);
+ tctx.drawImage(img,(2000-w)/2,(800-h)/2,w,h);
+ tex.needsUpdate=true;
+}
+sample();
+
+var info=document.getElementById('info'),msg=document.getElementById('msg');
+function say(t){msg.textContent=t;info.hidden=false;}
+function showLink(id){
+ document.getElementById('link').value=location.href.split('#')[0]+'#d-'+id;
+ document.getElementById('linkrow').hidden=false;info.hidden=false;
+}
+function loadImg(src,cb){var i=new Image();i.onload=function(){cb(i);};i.onerror=function(){say('Gambar desain gagal dimuat.');};i.src=src;}
+function currentId(){var m=/^#d-([a-z0-9]+)$/.exec(location.hash);return m?m[1]:null;}
+function fromRepo(id){var ex=['jpg','png','webp'],k=0;(function next(){if(k>=ex.length){say('Desain tidak ditemukan.');return;}var i=new Image(),u='designs/'+id+'.'+ex[k++];i.onload=function(){say('Desain: '+id);fromImage(i);};i.onerror=next;i.src=u;})();}
+function openDesign(){
+ var id=currentId(),viewer=!!id;
+ document.getElementById('upl').hidden=viewer;
+ document.getElementById('reset').hidden=viewer;
+ document.getElementById('dl').hidden=true;
+ document.getElementById('linkrow').hidden=true;
+ if(!viewer){return;}
+ say('Memuat desain...');fromRepo(id);
+}
+window.addEventListener('hashchange',openDesign);
+document.getElementById('copy').onclick=function(){
+ var el=document.getElementById('link');el.select();
+ try{navigator.clipboard.writeText(el.value);}catch(e){}
+};
+document.getElementById('file').addEventListener('change',function(e){
+ var f=e.target.files[0];if(!f)return;
+ var url=URL.createObjectURL(f);
+ loadImg(url,function(img){
+  fromImage(img);URL.revokeObjectURL(url);
+  var lid=(f.name.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9]/g,'')||'desain')+Math.random().toString(36).slice(2,5);
+  showLink(lid);
+  say('Pratinjau lokal. Agar link di bawah aktif: klik Unduh gambar desain, simpan file '+lid+'.jpg ke folder designs/ di repo GitHub, lalu unggah.');
+  var dl=document.getElementById('dl');dl.hidden=false;
+  dl.onclick=function(){tcv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=lid+'.jpg';document.body.appendChild(a);a.click();a.remove();},'image/jpeg',0.92);};
+ });
+ e.target.value='';
+});
+document.getElementById('reset').onclick=sample;
+var rotBtn=document.getElementById('rot');
+rotBtn.onclick=function(){controls.autoRotate=!controls.autoRotate;rotBtn.textContent='Putar otomatis: '+(controls.autoRotate?'aktif':'mati');};
+function view(x,z){controls.autoRotate=false;rotBtn.textContent='Putar otomatis: mati';camera.position.set(x,60,z);controls.update();}
+document.getElementById('front').onclick=function(){view(0,330);};
+document.getElementById('side').onclick=function(){view(0,-330);};
+
+function resize(){
+ var w=stage.clientWidth,h=stage.clientHeight;
+ renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);resize();
+openDesign();
+(function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);})();
+})();
+</script>
+</body>
+</html>
